@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 610">
+  <defs>
+    <radialGradient id="light" cx="58%" cy="40%" r="75%"><stop stop-color="#6c4830"/><stop offset=".65" stop-color="#342d23"/><stop offset="1" stop-color="#27251d"/></radialGradient>
+    <radialGradient id="rim" cx="40%" cy="33%" r="72%"><stop offset=".71" stop-color="#463830"/><stop offset=".78" stop-color="#906f51"/><stop offset=".87" stop-color="#48362c"/><stop offset=".96" stop-color="#ad8463"/><stop offset="1" stop-color="#453128"/></radialGradient>
+    <radialGradient id="yellow" cx="35%" cy="28%" r="72%"><stop stop-color="#f6c455"/><stop offset=".55" stop-color="#cf8725"/><stop offset="1" stop-color="#8d4f19"/></radialGradient>
+    <radialGradient id="red" cx="36%" cy="26%" r="75%"><stop stop-color="#d87943"/><stop offset=".57" stop-color="#aa492a"/><stop offset="1" stop-color="#692c21"/></radialGradient>
+    <linearGradient id="nut" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f7d893"/><stop offset=".62" stop-color="#d5a568"/><stop offset="1" stop-color="#9f7046"/></linearGradient>
+    <linearGradient id="chile"><stop stop-color="#793627"/><stop offset=".55" stop-color="#af4a2c"/><stop offset=".85" stop-color="#d2683b"/><stop offset="1" stop-color="#913924"/></linearGradient>
+    <pattern id="grain" width="38" height="38" patternUnits="userSpaceOnUse">
+      <path d="M0 4h18m9 10h11M3 21h11m7 8h13M9 35h13M21 1h5m-5 18h10" stroke="#dcb48a" stroke-width=".75" opacity=".2"/>
+    </pattern>
+    <pattern id="powder" width="28" height="19" patternUnits="userSpaceOnUse">
+      <path d="M2 4h1m5 9h2m10-5h1m5 7h1m-13 2h1M16 2h2" stroke="#fbce79" stroke-width="1.7" stroke-linecap="round" opacity=".55"/>
+      <path d="M6 5h2m5 5h1m8 4h1m2-12h1" stroke="#74361f" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+    </pattern>
+    <pattern id="nuts" width="86" height="75" patternUnits="userSpaceOnUse" patternTransform="rotate(-17)">
+      <g transform="translate(4 4) rotate(15 20 17)"><use href="#cashew"/></g><g transform="translate(43 36) rotate(-70 20 17)"><use href="#cashew"/></g>
+      <g transform="translate(44 -5) rotate(57 20 17)"><use href="#cashew"/></g><g transform="translate(0 43) rotate(159 20 17)"><use href="#cashew"/></g>
+    </pattern>
+    <g id="cashew"><path d="M35 3C53 14 38 43 16 41 4 40-2 29 5 23c5-5 11 4 18 1 7-3 4-10 4-14 0-5 3-9 8-7Z" fill="#443023" opacity=".55" transform="translate(3 3)"/><path d="M34 2C49 10 38 39 17 40 5 41-2 30 4 23c5-7 12 4 20-1 6-4 3-10 3-14 0-4 3-8 7-6Z" fill="url(#nut)" stroke="#f7d59a" stroke-width=".8"/><path d="M33 7c7 8-1 24-14 27" fill="none" stroke="#a36f41" stroke-width="1.4" opacity=".65"/></g>
+    <g id="chilli"><path d="M5 14c20-6 13-14 31-14 38 1 53 61 112 56-20 24-66 12-96-10-14-10-22-15-30-17-11-3-20-5-17-15Z" fill="url(#chile)" stroke="#d47a4e" stroke-width="1.1"/><path d="M23 13c26-3 49 53 117 48M39 8c20 7 27 27 50 38" fill="none" stroke="#f09b66" stroke-width="1.2" opacity=".55"/><path d="M13 15C4 10-2 3-3-5" fill="none" stroke="#a08845" stroke-width="5" stroke-linecap="round"/></g>
+    <g id="leaf"><path d="M0 0c17-16 39-19 63-13C49 9 20 16 0 0Z" fill="#71824c" stroke="#94a269" stroke-width=".8"/><path d="M3 0c22-2 38-6 55-12M20-2l12-10M37-6l11 7" stroke="#b3b87a" stroke-width=".85" fill="none"/></g>
+    <g id="anise"><path d="M0-25c8 9 9 17 4 25C-3-5-9-13 0-25Z" fill="#a2683d" stroke="#bd8353" stroke-width="1"/><path d="M0-21 1-4" stroke="#623d2b" stroke-width="2"/></g>
+  </defs>
+  <path fill="url(#light)" d="M0 0h720v610H0z"/>
+  <path fill="url(#grain)" d="M0 0h720v610H0z"/>
+  <g fill="none" stroke="#211c17" opacity=".33"><path d="M0 90c237-5 385 22 720 7M0 95c268-4 448 17 720 8M0 276c247 15 429-10 720-7m-720 12c245 5 420-9 720-8M0 478c180 18 385 5 720 11m-720-6c270 20 421 1 720 12" stroke-width="2"/></g>
+  <g transform="translate(304 88) rotate(-18)">
+    <path d="M-37 53C16-30 62-31 128-19" fill="none" stroke="#84905a" stroke-width="3"/><use href="#leaf" x="26" y="19" transform="rotate(18 26 19)"/><use href="#leaf" x="57" y="-5" transform="rotate(-60 57 -5)"/><use href="#leaf" x="98" y="-20" transform="rotate(16 98 -20)"/>
+  </g>
+  <g transform="translate(546 155)">
+    <ellipse cx="9" cy="18" rx="151" ry="141" fill="#160f0b" opacity=".58"/><circle r="146" fill="url(#rim)" stroke="#d1a27a" stroke-width="2"/><circle r="119" fill="#714c31"/><circle r="119" fill="url(#nuts)"/><circle r="119" fill="none" stroke="#2a211a" stroke-width="5" opacity=".45"/>
+    <use href="#cashew" transform="translate(-35 -13) rotate(-35 20 20)"/><use href="#cashew" transform="translate(5 -64) rotate(104 20 20)"/><use href="#cashew" transform="translate(28 4) rotate(30 20 20)"/>
+  </g>
+  <g transform="translate(390 317)">
+    <ellipse cx="9" cy="13" rx="110" ry="102" fill="#150e09" opacity=".6"/><circle r="108" fill="url(#rim)" stroke="#b9966f" stroke-width="2"/><circle r="88" fill="url(#yellow)"/><circle r="87" fill="url(#powder)"/>
+    <path d="M-61 26c38-37 58-40 117-28M-71 51c42-32 90-50 139-39M-49-42c15-7 38-12 55-12" fill="none" stroke="#f6c45a" stroke-width="2.4" opacity=".53"/>
+  </g>
+  <g transform="translate(583 397)">
+    <ellipse cx="8" cy="13" rx="108" ry="98" fill="#190e0c" opacity=".65"/><circle r="103" fill="url(#rim)" stroke="#b9966f" stroke-width="2"/><circle r="84" fill="url(#red)"/><circle r="84" fill="url(#powder)" opacity=".62"/><path d="M-65 32c36-34 90-50 131-31m-114 50C-12 27 36 9 70 18" fill="none" stroke="#e78b5d" stroke-width="2" opacity=".6"/>
+  </g>
+  <g transform="translate(312 457) rotate(-11)"><use href="#chilli"/><use href="#chilli" transform="translate(9 33) rotate(23) scale(.85)"/><use href="#chilli" transform="translate(10 34) rotate(-38) scale(.78)"/></g>
+  <g transform="translate(558 528) rotate(-20)">
+    <rect x="-5" y="1" width="136" height="13" rx="5" fill="#3b251a"/><rect x="-9" y="-6" width="136" height="13" rx="5" fill="#a26d3f" stroke="#d19e68"/><rect x="5" y="12" width="132" height="12" rx="5" fill="#774a2e" stroke="#ae784d"/><path d="M-4 0h121M11 17h118" stroke="#d19e68" opacity=".65"/>
+  </g>
+  <g transform="translate(472 535)"><use href="#anise"/><use href="#anise" transform="rotate(60)"/><use href="#anise" transform="rotate(120)"/><use href="#anise" transform="rotate(180)"/><use href="#anise" transform="rotate(240)"/><use href="#anise" transform="rotate(300)"/><circle r="4" fill="#d09a61"/></g>
+  <g transform="translate(554 567) rotate(7)"><use href="#leaf"/><use href="#leaf" transform="translate(22 7) rotate(40)"/><use href="#leaf" transform="translate(37 -5) rotate(-45)"/></g>
+  <g fill="#383123" stroke="#907757" stroke-width="1"><circle cx="470" cy="423" r="5"/><circle cx="479" cy="429" r="4"/><circle cx="465" cy="433" r="4"/><circle cx="481" cy="418" r="5"/><circle cx="466" cy="447" r="5"/><circle cx="499" cy="463" r="4"/><circle cx="498" cy="439" r="4"/><circle cx="486" cy="456" r="5"/></g>
+  <use href="#cashew" transform="translate(650 270) rotate(55 20 20) scale(.78)"/><use href="#cashew" transform="translate(496 286) rotate(-90 20 20) scale(.67)"/><use href="#cashew" transform="translate(670 251) rotate(125 20 20) scale(.69)"/>
+  <path d="M290 598c118-45 256 9 430-29" stroke="#a57c52" stroke-width="1" opacity=".22" fill="none"/>
+</svg>
