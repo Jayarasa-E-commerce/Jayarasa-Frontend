@@ -1,5 +1,21 @@
+# Dependencies and Vite build output
 node_modules/
-dist/
+/dist/
+
+# Environment configuration
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+
+# npm logs and OS metadata
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Product Images
+All Product.png
+Home page.png
+Jayarasa Logo.png
+Product.png
+Sopping cart.png
+
