@@ -83,7 +83,7 @@ export function CartDrawer({ onClose }: { onClose: () => void }) {
 
 export function CustomerOrders() {
   const { profile, loading, accountError } = useStore();
-  return <section className="container interior"><div className="page-title"><p className="eyebrow"><span /> YOUR ACCOUNT</p><h1>My orders</h1><p>Follow your order from our pantry to your door.</p></div>
+  return <section className="container interior"><div className="page-title"><h1>Track Your Order</h1><p className="eyebrow"><span /> ORDER TRACKING</p><p>Follow your order from our pantry to your door.</p></div>
     {loading ? <p role="status">Loading your account…</p> : profile?.role === 'CUSTOMER' ? <Orders key={profile.id} scope="customer" /> : <div className="notice">{accountError || 'Sign in with a customer account to view your orders.'} <Link to="/account">Go to account</Link></div>}
   </section>;
 }
