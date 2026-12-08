@@ -1,6 +1,6 @@
 import {
   ArrowRight,
-  CheckCircle2,
+  Check,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -163,6 +163,7 @@ export function Orders({ scope }: { scope: 'customer' | 'worker' | 'admin' }) {
   const step = detail && detail.status !== 'CANCELLED'
     ? fulfillment.indexOf(detail.status)
     : -1;
+  const currentTrackingStep = step >= 0 ? trackingSteps[step] : undefined;
 
   const next = step >= 0
     ? fulfillment[step + 1]
@@ -194,7 +195,7 @@ export function Orders({ scope }: { scope: 'customer' | 'worker' | 'admin' }) {
               <input
                 id="order-search"
                 type="text"
-                placeholder="Example: ORD-00001"
+                placeholder="Example: JR-1234…"
                 value={searchTerm}
                 onChange={(event) => {
                   setSearchTerm(event.target.value);
@@ -229,7 +230,7 @@ export function Orders({ scope }: { scope: 'customer' | 'worker' | 'admin' }) {
         </div>
       )}
 
-      <div className="orders-layout">
+      <div className={scope === 'customer' ? 'orders-layout customer-orders-layout' : 'orders-layout'}>
 
         <div className="list-panel">
 
@@ -355,8 +356,8 @@ export function Orders({ scope }: { scope: 'customer' | 'worker' | 'admin' }) {
           {!selected ? (
             <div className="empty">
               <Truck />
-              <h3>Track your order</h3>
-              <p>Enter an Order ID above or select an order to see its details.</p>
+              <h3>{scope === 'customer' ? 'Track your order' : 'Select an order'}</h3>
+              <p>{scope === 'customer' ? 'Enter an order ID or order number above, or select an order from the list.' : 'Select an order from the list to see its details.'}</p>
             </div>
           ) : !detail && !detailError ? (
             <p role="status">Loading order details...</p>
@@ -390,51 +391,28 @@ export function Orders({ scope }: { scope: 'customer' | 'worker' | 'admin' }) {
               ) : (
 
                 <section className="tracking-timeline">
-
                   <h3>Order Status</h3>
-
-                  {trackingSteps.map((item, index) => {
-
-                    const completed = index <= step;
-                    const current = index === step;
-
-                    return (
-
-                      <div
-                        key={item.status}
-                        className={`timeline-step ${
-                          completed ? 'completed' : ''
-                        } ${current ? 'current' : ''}`}
-                      >
-
-                        <div className="timeline-icon">
-
-                          {completed ? (
-                            <CheckCircle2 size={22} />
-                          ) : (
-                            <span>{index + 1}</span>
-                          )}
-
-                        </div>
-
-                        <div className="timeline-content">
-
-                          <strong>{item.label}</strong>
-
-                          <p>{item.description}</p>
-
-                          {current && (
-                            <small>Current status</small>
-                          )}
-
-                        </div>
-
-                      </div>
-
-                    );
-
-                  })}
-
+                  <div className="timeline-scroll" role="region" aria-label="Order status steps" tabIndex={0}>
+                    <ol className="timeline-list" role="list">
+                      {trackingSteps.map((item, index) => {
+                        const current = index === step;
+                        const completed = index < step;
+                        const state = current ? 'current' : completed ? 'completed' : 'upcoming';
+                        return (
+                          <li key={item.status} className={`timeline-step ${state}`} aria-current={current ? 'step' : undefined}>
+                            <span className="timeline-icon" aria-hidden="true">
+                              {completed || (current && item.status === 'COMPLETED') ? <Check size={15} strokeWidth={2.5} /> : index + 1}
+                            </span>
+                            <div className="timeline-content">
+                              <strong>{item.label}</strong>
+                              {state === 'upcoming' && <span className="visually-hidden">Upcoming</span>}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+                  {currentTrackingStep && <p className="timeline-description"><strong>Current status: {currentTrackingStep.label}.</strong> {currentTrackingStep.description}</p>}
                 </section>
 
               )}

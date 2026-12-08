@@ -1,17 +1,16 @@
 import { ArrowRight, CheckCircle2, CreditCard, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { message, money } from './api';
-import type { OrderDetail } from './api';
 import { Orders } from './Orders';
 import { useStore } from './session';
 
 export function CartDrawer({ onClose }: { onClose: () => void }) {
-  const { profile, loading, cart, cartError, cartBusy, refreshCart, changeCart, checkout } = useStore();
+  const { profile, loading, cart, cartError, cartBusy, refreshCart, changeCart, checkout, placingOrder, checkoutReceipt: receipt, dismissCheckoutReceipt } = useStore();
+  const location = useLocation();
   const [error, setError] = useState('');
   const [checkingOut, setCheckingOut] = useState(false);
-  const [receipt, setReceipt] = useState<OrderDetail>();
   const dialog = useRef<HTMLDialogElement>(null);
   const customerID = profile?.role === 'CUSTOMER' ? profile.id : undefined;
 
@@ -36,22 +35,23 @@ export function CartDrawer({ onClose }: { onClose: () => void }) {
     const fields = new FormData(event.currentTarget);
     setError('');
     try {
-      setReceipt(await checkout({ customer_name: String(fields.get('name')).trim(), phone: String(fields.get('phone')).trim(), delivery_address: String(fields.get('address')).trim() }));
+      await checkout({ customer_name: String(fields.get('name')).trim(), phone: String(fields.get('phone')).trim(), delivery_address: String(fields.get('address')).trim() });
     } catch (cause) { setError(message(cause)); }
   }
 
   const available = cart?.items.every((item) => item.available);
 
   return <dialog className="cart-drawer" ref={dialog} aria-labelledby="cart-title" onCancel={(event) => { event.preventDefault(); onClose(); }}>
-    <div className="drawer-head"><div><p className="eyebrow"><span /> THE ISLAND PANTRY</p><h2 id="cart-title">{receipt ? 'Order placed' : checkingOut ? 'Checkout' : 'Your cart'}</h2></div><button className="icon-button" type="button" onClick={onClose} aria-label="Close cart"><X /></button></div>
+    <div className="drawer-head"><div><p className="eyebrow"><span /> THE ISLAND PANTRY</p><h2 id="cart-title">{receipt ? 'Order placed' : checkingOut || placingOrder ? 'Checkout' : 'Your cart'}</h2></div><button className="icon-button" type="button" onClick={onClose} aria-label="Close cart"><X /></button></div>
     <div className="drawer-body">
       {!receipt && customerID && cartError && <div className="notice danger" role="alert">{cartError} <button className="text-button" type="button" onClick={refreshCart}>Retry</button></div>}
-      {receipt ? <div className="empty"><CheckCircle2 /><h3>Thank you for your order</h3><p>Order <strong>{receipt.order_number}</strong> was received. Pay {money(receipt.total)} when it arrives.</p><Link className="button button-dark" to={`/orders?order=${receipt.id}`} onClick={onClose}>Track my order <ArrowRight size={17} /></Link></div>
+      {receipt ? <div className="empty"><CheckCircle2 /><h3>Thank you for your order</h3><p role="status">Order <strong>{receipt.order_number}</strong> was received. Pay {money(receipt.total)} when it arrives.</p><Link className="button button-dark" to={`/orders?order=${receipt.id}`} replace>Track my order <ArrowRight size={17} /></Link><button type="button" className="text-button" onClick={() => { setCheckingOut(false); setError(''); dismissCheckoutReceipt(); }}>Back to cart</button></div>
+        : placingOrder && !checkingOut ? <p role="status">Placing order…</p>
         : loading ? <p role="status">Loading your account…</p>
-        : !profile ? <div className="empty"><ShoppingBag /><h3>Sign in to shop</h3><p>Your cart is saved to your customer account.</p><Link className="button button-dark" to="/account" onClick={onClose}>Sign in <ArrowRight size={17} /></Link></div>
-        : profile.role !== 'CUSTOMER' ? <div className="empty"><ShoppingBag /><h3>Customer carts only</h3><p>You are signed in with a staff account.</p><Link className="button button-dark" to="/staff" onClick={onClose}>Go to staff dashboard</Link></div>
+        : !profile ? <div className="empty"><ShoppingBag /><h3>Sign in to shop</h3><p>Your cart is saved to your customer account.</p><Link className="button button-dark" to="/account" state={{ returnTo: '/cart', returnState: location.state }} replace>Sign in <ArrowRight size={17} /></Link></div>
+        : profile.role !== 'CUSTOMER' ? <div className="empty"><ShoppingBag /><h3>Customer carts only</h3><p>You are signed in with a staff account.</p><Link className="button button-dark" to="/staff" replace>Go to staff dashboard</Link></div>
         : !cart ? !cartError && <p role="status">Loading your cart…</p>
-        : !cart.items.length ? <div className="empty"><ShoppingBag /><h3>Your cart is empty</h3><p>Pick something delicious from the pantry.</p><Link className="button button-dark" to="/products" onClick={onClose}>Explore the pantry <ArrowRight size={17} /></Link></div>
+        : !cart.items.length ? <div className="empty"><ShoppingBag /><h3>Your cart is empty</h3><p>Pick something delicious from the pantry.</p><Link className="button button-dark" to="/products" replace>Explore the pantry <ArrowRight size={17} /></Link></div>
         : <>
           {checkingOut ? <>
             <button type="button" className="text-button" disabled={cartBusy} onClick={() => { setError(''); setCheckingOut(false); }}>← Back to your cart</button>

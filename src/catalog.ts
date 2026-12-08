@@ -36,7 +36,7 @@ const photos = [
 
 export const stockLabels = { 'in-stock': 'In stock', 'low-stock': 'Low stock', 'out-of-stock': 'Out of stock' };
 export type Stock = keyof typeof stockLabels;
-export type CatalogItem = { id: string; name: string; slug: string; category: string; image: string; sizes: string[]; price: number; stock: Stock; product?: Product };
+export type CatalogItem = { id: string; name: string; slug: string; category: string; image: string; sizes: string[]; price: number; stock: Stock; product?: Product; priceVariantId?: string };
 
 const previewItems: CatalogItem[] = [
   { id: 'cashews', name: 'Spicy Roasted Cashews', slug: 'cashews', category: 'Nuts', image: cashews, sizes: ['100g', '500g'], price: 620, stock: 'in-stock' },
@@ -69,12 +69,14 @@ function stockForQuantity(quantity: number): Stock {
   return quantity < 1 ? 'out-of-stock' : quantity <= 5 ? 'low-stock' : 'in-stock';
 }
 
-function variantSummary(variants: Variant[]): Pick<CatalogItem, 'sizes' | 'price' | 'stock'> {
+function variantSummary(variants: Variant[]): Pick<CatalogItem, 'sizes' | 'price' | 'stock' | 'priceVariantId'> {
   const available = variants.filter((variant) => variant.stock_quantity > 0);
   const priceOptions = available.length ? available : variants;
+  const pricedVariant = priceOptions.reduce<Variant | undefined>((best, variant) => !best || Number(variant.price) < Number(best.price) ? variant : best, undefined);
   return {
     sizes: [...new Set(variants.map((variant) => variant.package_size_name))],
-    price: Math.min(...priceOptions.map((variant) => Number(variant.price))),
+    price: pricedVariant ? Number(pricedVariant.price) : Infinity,
+    priceVariantId: pricedVariant?.id,
     stock: stockForQuantity(Math.max(0, ...variants.map((variant) => variant.stock_quantity))),
   };
 }

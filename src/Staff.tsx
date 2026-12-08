@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight, ClipboardList, PackagePlus, Pencil, Plus } from 'lucide-react';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { FormEvent, Ref } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useBlocker } from 'react-router-dom';
+import type { BlockerFunction, Location } from 'react-router-dom';
 import { date, managedProductPhotoURL, message, money, retryKey } from './api';
-import type { Variant } from './api';
+import type { Product, Variant } from './api';
 import { Orders } from './Orders';
 import { useStore } from './session';
 
@@ -22,6 +23,11 @@ type CatalogEditor = { canLeave: () => boolean };
 type AdminRecord = Record<string, unknown> & { id: string; name?: string; is_active?: boolean };
 const resourceNames = Object.keys(catalog) as Resource[];
 const rowsPerPage = 25;
+
+function showsStaff(location: Location) {
+  const path = /^\/cart\/*$/i.test(location.pathname) ? location.state?.cartBackground?.pathname : location.pathname;
+  return typeof path === 'string' && /^\/staff\/*$/i.test(path);
+}
 
 export function Staff() {
   const { profile, loading, accountError } = useStore();
@@ -69,15 +75,34 @@ function CatalogManager({ resource, editorRef }: { resource: Resource; editorRef
   const [choices, setChoices] = useState<Record<string, AdminRecord[]>>({});
   const [feedback, setFeedback] = useState<{ error?: string; success?: string }>({});
   const [busy, setBusy] = useState(false);
-  const hasDraft = useRef(false);
+  const [hasDraft, setHasDraft] = useState(false);
   const { rows, error } = useAdminRows<AdminRecord>(resource, page, version);
   const photoPath = resource === 'products' ? managedProductPhotoURL(record?.image_url) : null;
-  const canLeave = useCallback(() => !busy && (!hasDraft.current || window.confirm('Discard unsaved changes?')), [busy]);
+  const canLeave = useCallback(() => !busy && (!hasDraft || window.confirm('Discard unsaved changes?')), [busy, hasDraft]);
+  const blocker = useBlocker(useCallback<BlockerFunction>(({ nextLocation }) => (busy || hasDraft) && !showsStaff(nextLocation), [busy, hasDraft]));
   useImperativeHandle(editorRef, () => ({ canLeave }), [canLeave]);
+
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    if (canLeave()) {
+      setHasDraft(false);
+      blocker.proceed();
+    } else blocker.reset();
+  }, [blocker, canLeave]);
+
+  useEffect(() => {
+    if (!hasDraft && !busy) return;
+    function warnBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener('beforeunload', warnBeforeUnload);
+    return () => window.removeEventListener('beforeunload', warnBeforeUnload);
+  }, [hasDraft, busy]);
 
   function selectRecord(next: typeof record) {
     if (next === record || (next && record && next.id === record.id) || !canLeave()) return;
-    hasDraft.current = false;
+    setHasDraft(false);
     setRecord(next);
     setFeedback({});
   }
@@ -119,7 +144,7 @@ function CatalogManager({ resource, editorRef }: { resource: Resource; editorRef
         }
       }
       await accountRequest(`/admin/${resource}${record ? `/${record.id}` : ''}`, { method: record ? 'PUT' : 'POST', body });
-      hasDraft.current = false;
+      setHasDraft(false);
       setFeedback({ success: record ? 'Changes saved.' : 'Entry created.' });
       if (!record) setPage(1);
       setRecord(undefined);
@@ -142,7 +167,7 @@ function CatalogManager({ resource, editorRef }: { resource: Resource; editorRef
       {feedback.success && <p className="notice" role="status">{feedback.success}</p>}
       {record === undefined ? <div className="empty"><ClipboardList /><h3>Manage {title.toLowerCase()}</h3><p>Create an entry or select an existing one to edit.</p></div> : <>
         <h2>{record ? 'Edit entry' : 'New entry'}</h2>
-        <form className="stack" onSubmit={save} onChange={() => { hasDraft.current = true; }} key={record?.id ?? 'new'}>
+        <form className="stack" onSubmit={save} onChange={() => setHasDraft(true)} key={record?.id ?? 'new'}>
           {fields.map((field) => {
             const value = String(record?.[field.name] ?? '');
             return <label key={field.name}>{field.label}{field.type === 'textarea' ? <textarea rows={3} name={field.name} defaultValue={value} disabled={busy} /> : <input name={field.name} type={field.type ?? 'text'} required={!field.optional} min={field.type === 'number' ? 1 : undefined} readOnly={Boolean(record && field.immutable)} defaultValue={value} disabled={busy} list={field.source ? `choices-${field.name}` : undefined} pattern={field.name === 'slug' ? '[a-z0-9]+(?:-[a-z0-9]+)*' : field.name === 'price' ? '[0-9]{1,10}(?:\\.[0-9]{1,2})?' : undefined} />}
@@ -170,11 +195,15 @@ function recordTitle(row: AdminRecord) {
 }
 
 type Adjustment = { id: string; product_variant_id: string; quantity: number; adjustment_type: string; reason: string | null; created_at: string };
+type InventoryVariant = Variant & { productName: string };
+type ProductName = Pick<Product, 'id' | 'name'>;
+
 function Inventory() {
   const { accountRequest } = useStore();
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
-  const [variants, setVariants] = useState<Variant[]>([]);
+  const [variants, setVariants] = useState<InventoryVariant[]>([]);
+  const [variantError, setVariantError] = useState('');
   const [feedback, setFeedback] = useState<{ error?: string; success?: string }>({});
   const [busy, setBusy] = useState(false);
   const previous = useRef<{ signature: string; key: string } | null>(null);
@@ -182,8 +211,29 @@ function Inventory() {
 
   useEffect(() => {
     const controller = new AbortController();
-    accountRequest<Variant[]>('/admin/product-variants?limit=100', { signal: controller.signal })
-      .then(({ data }) => setVariants(data ?? [])).catch(() => {});
+    const options = { signal: controller.signal };
+    setVariantError('');
+
+    async function loadVariants() {
+      const [{ data: variantRows }, { data: products }] = await Promise.all([
+        accountRequest<Variant[]>('/admin/product-variants?limit=100', options),
+        accountRequest<ProductName[]>('/admin/products?limit=100', options),
+      ]);
+      const variants = variantRows ?? [];
+      const productNames = new Map((products ?? []).map((product) => [product.id, product.name]));
+      const missing = new Set(variants.map((variant) => variant.product_id).filter((id) => !productNames.has(id)));
+      await Promise.all([...missing].map(async (id) => {
+        const { data } = await accountRequest<ProductName>(`/admin/products/${encodeURIComponent(id)}`, options);
+        productNames.set(id, data.name);
+      }));
+      if (!controller.signal.aborted) {
+        setVariants(variants.map((variant) => ({ ...variant, productName: productNames.get(variant.product_id) ?? 'Unnamed product' })));
+      }
+    }
+
+    loadVariants().catch((cause: unknown) => {
+      if (!controller.signal.aborted) setVariantError(message(cause));
+    });
     return () => controller.abort();
   }, [version, accountRequest]);
 
@@ -212,8 +262,9 @@ function Inventory() {
       <AdminPager page={page} setPage={setPage} full={rows?.length === rowsPerPage} />
     </section>
     <section className="list-panel admin-form"><div className="panel-heading"><h2>Adjust stock</h2><PackagePlus size={22} /></div>
+      {variantError && <p className="notice danger" role="alert">Could not load inventory choices. {variantError} <button type="button" className="text-button" onClick={() => setVersion((value) => value + 1)}>Retry</button></p>}
       <form className="stack" onSubmit={adjust}>
-        <label>Product variant ID<input name="variant" required list="stock-variants" placeholder="Select or enter a variant UUID" /><datalist id="stock-variants">{variants.map((variant) => <option value={variant.id} key={variant.id}>{variant.package_size_name} · {money(variant.price)} · {variant.stock_quantity} in stock</option>)}</datalist></label>
+        <label>Product variant<input name="variant" required list="stock-variants" placeholder="Choose a product and pack size…" /><datalist id="stock-variants">{variants.map((variant) => <option value={variant.id} key={variant.id}>{variant.productName} · {variant.package_size_name} · {money(variant.price)} · {variant.stock_quantity} in stock</option>)}</datalist></label>
         <label>Adjustment type<select name="type"><option value="RESTOCK">Restock (+)</option><option value="ADJUSTMENT">Adjustment (+/−)</option><option value="DAMAGED">Damaged (−)</option><option value="EXPIRED">Expired (−)</option></select></label>
         <label>Quantity<input name="quantity" type="number" step="1" min={-2147483648} max={2147483647} required /></label>
         <label>Reason<textarea name="reason" maxLength={1000} rows={3} /></label>

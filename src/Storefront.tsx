@@ -1,13 +1,13 @@
 import { ArrowLeft, ArrowRight, BadgeCheck, CircleCheck, Leaf, MessageCircle, ShoppingBag, Truck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { managedProductPhotoURL, message, money, request } from './api';
 import type { Product } from './api';
 import { categoryPath, pantryCategories, productPhoto, shelfPrice, stockLabels, useCatalog } from './catalog';
 import type { CatalogItem } from './catalog';
 import { useStore } from './session';
-import heroPhoto from './assets/storefront/hero.webp';
+import heroPhoto from './assets/storefront/home-hero.webp';
 
 export function Storefront() {
   const { items, error, preview, loading, retry } = useCatalog(true);
@@ -19,12 +19,12 @@ export function Storefront() {
         <p className="eyebrow">Packed fresh in Sri Lanka</p>
         <h1 id="hero-title">Pantry goodness, packed with care.</h1>
         <p>Premium nuts, fragrant spices, dried fruits and baking essentials—freshly packed for your home, café or shop.</p>
-        <div className="hero-ctas"><Link to="/#favourites" className="button button-dark">Shop favourites <ArrowRight size={17} /></Link><Link to="/#categories" className="button button-outline">Explore pantry</Link></div>
+        <div className="hero-ctas"><Link to="/products" className="button button-dark"><ArrowRight size={17} aria-hidden="true" /> Shop</Link><Link to="/#bulk" className="button button-outline">Order for your shop</Link></div>
       </div>
       <div className="hero-media">
-        <img className="hero-art" src={heroPhoto} alt="A yellow Jayarasa bag surrounded by bowls of nuts, dried fruits and spices" width="1044" height="511" fetchPriority="high" />
+        <img className="hero-art" src={heroPhoto} alt="A yellow Jayarasa bag surrounded by bowls of nuts, dried fruits and spices" width="1152" height="1152" fetchPriority="high" />
         <Link to={favourite ? `/products/${favourite.id}` : categoryPath('nuts')} className="hero-feature">
-          <p className="eyebrow">Pantry favourite</p><h2>{favourite?.name ?? 'Spicy Cashews'}</h2>
+          <p className="eyebrow">This week’s favourite</p><h2>{favourite?.name ?? 'Spicy Cashews'}</h2>
           <span>{favourite ? `From ${shelfPrice(favourite.price)}` : 'Explore our nut selection'}</span>
         </Link>
       </div>
@@ -33,7 +33,7 @@ export function Storefront() {
       <Benefit icon={<CircleCheck />} title="Packed fresh" text="Food-safe sealed packs" />
       <Benefit icon={<Truck />} title="Islandwide delivery" text="Free delivery across Sri Lanka" />
       <Benefit icon={<BadgeCheck />} title="Quality checked" text="Sourced with care" />
-      <Benefit icon={<MessageCircle />} title="Order help" text="Checkout and delivery" href="/#help" />
+      <Benefit icon={<MessageCircle />} title="Order help" text="Checkout and delivery" href="/help" />
     </section></div>
 
     <section id="categories" className="home-categories"><div className="container home-section">
@@ -51,8 +51,23 @@ export function Storefront() {
 
     <section id="story" className="story"><div className="container story-inner"><div><p className="eyebrow">Our story</p><h2>A taste of home.</h2></div><div><p>Jayarasa Mix &amp; Nut brings the Sri Lankan pantry to the everyday table. Open a bag, add a pinch, pass the plate. Good food is always better shared.</p><Link to="/products" className="text-button">Shop the pantry <ArrowRight size={16} /></Link></div></div></section>
     <section id="bulk" className="container home-section home-help"><div className="home-heading"><p className="eyebrow">For your business</p><h2>Bulk &amp; shop orders</h2><p>Shopping for a café, shop or event? Browse the available pack sizes on each product and add the quantities you need to your cart.</p></div><Link to="/products" className="button button-dark">Browse pack sizes <ArrowRight size={16} /></Link></section>
-    <section id="help" className="help-shell"><div className="container home-section home-help"><div className="home-heading"><p className="eyebrow">Good to know</p><h2>Order help</h2><p>Delivery is free across Sri Lanka. Pay when your order arrives, and sign in to follow its progress.</p></div><Link to="/orders" className="button button-outline">Track an order <ArrowRight size={16} /></Link></div></section>
+    <OrderHelp />
   </>;
+}
+
+export function OrderHelp({ standalone = false }: { standalone?: boolean }) {
+  const Heading = standalone ? 'h1' : 'h2';
+  return <section id={standalone ? undefined : 'help'} className="help-shell" aria-labelledby="order-help-title">
+    <div className={`container ${standalone ? 'interior' : 'home-section'} home-help`}>
+      <div className="home-heading">
+        <p className="eyebrow">Good to know</p>
+        <Heading id="order-help-title">Order help</Heading>
+        <p>Delivery is free across Sri Lanka. Pay when your order arrives, and sign in to follow its progress.</p>
+        {standalone && <p>To place an order, choose a pack size, sign in to add it to your cart, and enter your delivery details at checkout.</p>}
+      </div>
+      <Link to="/orders" className="button button-outline">Track an order <ArrowRight size={16} aria-hidden="true" /></Link>
+    </div>
+  </section>;
 }
 
 function Benefit({ icon, title, text, href }: { icon: ReactNode; title: string; text: string; href?: string }) {
@@ -74,7 +89,8 @@ export function ShelfLoading() {
 
 export function ShelfCard({ item, showAction = false }: { item: CatalogItem; showAction?: boolean }) {
   const location = useLocation();
-  const href = `/products/${item.id}`;
+  const variantQuery = item.priceVariantId ? `?${new URLSearchParams({ variant: item.priceVariantId })}` : '';
+  const href = `/products/${item.id}${variantQuery}`;
   const back = { back: location.pathname + location.search };
   const photo = <div className={`shelf-photo ${item.stock}`}>
     <ProductImage name={item.name} url={item.product?.image_url} fallback={item.image} />
@@ -123,15 +139,26 @@ function ProductImage({ name, url, fallback }: { name: string; url?: string | nu
 
 function Purchase({ product, openCart }: { product: Product; openCart: () => void }) {
   const { profile, loading, cartBusy, changeCart } = useStore();
-  const [selected, setSelected] = useState('');
+  const [params, setParams] = useSearchParams();
   const [error, setError] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
+  const selected = params.get('variant');
   const variant = product.variants.find((item) => item.id === selected) ?? product.variants.find((item) => item.stock_quantity > 0) ?? product.variants[0];
+
+  function variantParams(id: string) {
+    const next = new URLSearchParams(params);
+    next.set('variant', id);
+    return next;
+  }
 
   async function add() {
     if (!variant) return;
-    if (!profile) { navigate('/account', { state: { returnTo: location.pathname + location.search + location.hash } }); return; }
+    if (!profile) {
+      const returnTo = `${location.pathname}?${variantParams(variant.id)}${location.hash}`;
+      navigate('/account', { state: { returnTo, returnState: location.state } });
+      return;
+    }
     setError('');
     try {
       await changeCart('/cart/items', 'POST', { product_variant_id: variant.id, quantity: 1 });
@@ -141,7 +168,7 @@ function Purchase({ product, openCart }: { product: Product; openCart: () => voi
 
   if (!variant) return <p className="small-note">Unavailable</p>;
   return <div className="purchase">
-    <div className="purchase-controls"><strong>{money(variant.price)}</strong><select aria-label={`Package size for ${product.name}`} value={variant.id} onChange={(event) => setSelected(event.target.value)}>
+    <div className="purchase-controls"><strong>{money(variant.price)}</strong><select aria-label={`Package size for ${product.name}`} value={variant.id} onChange={(event) => setParams(variantParams(event.target.value), { replace: true, state: location.state })}>
       {product.variants.map((item) => <option key={item.id} value={item.id}>{item.package_size_name}{item.stock_quantity < 1 ? ' · Out of stock' : ''}</option>)}
     </select></div>
     {(!profile || profile.role === 'CUSTOMER') && <button type="button" className="button button-dark" disabled={variant.stock_quantity < 1 || cartBusy || loading} onClick={add}><ShoppingBag size={17} />{variant.stock_quantity < 1 ? 'Out of stock' : profile ? 'Add to cart' : 'Sign in to add'}</button>}

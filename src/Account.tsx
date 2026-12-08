@@ -19,12 +19,13 @@ export function Account() {
   const [notice, setNotice] = useState(() => location.state?.emailConfirmed === true ? 'Email confirmed. Sign in to continue.' : '');
   const [error, setError] = useState('');
   const returnTo = location.state?.returnTo;
+  const returnState = location.state?.returnState;
   const registering = mode === 'signup';
 
   useEffect(() => {
     if (!profile || typeof returnTo !== 'string' || !returnTo.startsWith('/') || returnTo.startsWith('//')) return;
-    navigate(returnTo, { replace: true });
-  }, [profile, returnTo, navigate]);
+    navigate(returnTo, { replace: true, state: returnState });
+  }, [profile, returnTo, returnState, navigate]);
 
   useEffect(() => {
     // Links issued before the registration cutover may still redirect here.

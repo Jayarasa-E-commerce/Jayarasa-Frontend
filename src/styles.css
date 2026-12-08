@@ -69,8 +69,8 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .interior h1 { margin-block: .45rem .6rem; font-size: clamp(2.5rem, 6vw, 4.8rem); line-height: .99; letter-spacing: -.07em; }
 .page-title > p:not(.eyebrow), .detail-copy > p:not(.eyebrow) { color: var(--muted); line-height: 1.6; }
 .back-link { display: inline-flex; align-items: center; gap: .45rem; margin-bottom: 1.5rem; color: var(--rust); font-weight: 650; }
-.product-detail { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: clamp(1.6rem, 6vw, 4.8rem); }
-.product-detail .product-photo { border-radius: 12px; }
+.product-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: clamp(1.6rem, 5vw, 4.2rem); }
+.product-detail .product-photo { aspect-ratio: 4 / 3; object-fit: contain; border-radius: 12px; }
 .detail-copy { min-width: 0; overflow-wrap: anywhere; }
 .detail-copy .purchase { max-width: 300px; margin-block: 1.3rem; }
 .stack { display: grid; gap: .85rem; margin-block: .7rem; }
@@ -112,6 +112,7 @@ body:has(.cart-drawer[open]) { overflow: hidden; }
 .cart-total { display: flex; align-items: center; justify-content: space-between; gap: .55rem; font-size: 1rem; margin-block: 1rem .65rem; }
 
 .orders-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr); align-items: start; gap: 1.2rem; }
+.customer-orders-layout { grid-template-columns: minmax(0, 1fr); }
 .list-panel { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 1rem; }
 .list-panel > label { margin-bottom: .8rem; }
 .list-panel h2 { font-size: 1.55rem; letter-spacing: -.03em; }
@@ -216,20 +217,40 @@ body:has(.cart-drawer[open]) { overflow: hidden; }
   margin-bottom: 1rem;
 }
 
+.timeline-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-block: .3rem .5rem;
+}
+
+.timeline-list {
+  --timeline-marker-size: 1.75rem;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(5.75rem, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .timeline-step {
   position: relative;
+  min-width: 0;
   display: flex;
-  gap: .9rem;
-  min-height: 78px;
+  flex-direction: column;
+  align-items: center;
+  gap: .55rem;
+  padding-inline: .3rem;
+  text-align: center;
 }
 
 .timeline-step:not(:last-child)::before {
-  content: "";
+  content: '';
   position: absolute;
-  top: 28px;
-  left: 12px;
-  width: 2px;
-  height: 50px;
+  inset-inline-start: 50%;
+  inset-block-start: calc(var(--timeline-marker-size) / 2 - 1px);
+  width: 100%;
+  height: 2px;
   background: var(--line);
 }
 
@@ -242,16 +263,18 @@ body:has(.cart-drawer[open]) { overflow: hidden; }
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  flex: 0 0 26px;
+  width: var(--timeline-marker-size);
+  height: var(--timeline-marker-size);
   border: 1px solid var(--line);
   border-radius: 50%;
   background: var(--paper);
   color: var(--muted);
+  font-size: .72rem;
+  font-weight: 700;
 }
 
-.timeline-step.completed .timeline-icon {
+.timeline-step.completed .timeline-icon,
+.timeline-step.current .timeline-icon {
   border-color: var(--olive);
   background: var(--olive);
   color: white;
@@ -261,34 +284,33 @@ body:has(.cart-drawer[open]) { overflow: hidden; }
   box-shadow: 0 0 0 4px #38634e20;
 }
 
-.timeline-icon span {
-  font-size: .72rem;
-  font-weight: 700;
+.timeline-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.timeline-content {
-  padding-bottom: 1.25rem;
+.timeline-step.upcoming .timeline-content {
+  color: var(--muted);
 }
 
 .timeline-content strong {
   display: block;
-  font-size: .9rem;
-  text-transform: capitalize;
+  font-size: .82rem;
+  line-height: 1.35;
 }
 
-.timeline-content p {
-  margin-top: .2rem;
+.timeline-description {
+  margin-top: .65rem;
+  padding: .65rem .75rem;
+  border-radius: 7px;
+  background: #eef1e8;
   color: var(--muted);
-  font-size: .8rem;
+  font-size: .84rem;
   line-height: 1.5;
 }
 
-.timeline-content small {
-  display: inline-block;
-  margin-top: .35rem;
-  color: var(--olive);
-  font-weight: 750;
-  font-size: .72rem;
+.timeline-description strong {
+  color: var(--forest);
 }
 
 .tracking-section {
