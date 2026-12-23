@@ -354,3 +354,65 @@ body:has(.cart-drawer[open]) { overflow: hidden; }
     font-size: 1.3rem;
   }
 }
+/* Admin dashboard */
+.admin-dashboard {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.admin-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem;
+  border-radius: 16px;
+  background: #f5f0e3;
+}
+
+.admin-welcome h2 {
+  margin: 0.35rem 0;
+}
+
+.admin-welcome p {
+  margin-bottom: 0;
+}
+
+.admin-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.admin-stat-card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  border: 1px solid #e8e1d4;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.admin-stat-card strong {
+  font-size: 1.8rem;
+}
+
+.admin-stat-card small {
+  color: #777;
+}
+
+@media (max-width: 850px) {
+  .admin-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-stat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-welcome {
+    padding: 1rem;
+  }
+}

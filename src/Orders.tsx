@@ -53,12 +53,21 @@ export function Orders({ scope }: { scope: 'customer' | 'worker' | 'admin' }) {
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
 
+  useEffect(() => {
+    if (scope !== 'customer') return;
+
+    const timer = window.setInterval(() => {
+      setVersion((value) => value + 1);
+    }, 15000);
+
+    return () => window.clearInterval(timer);
+  }, [scope]);
+
   const base = scope === 'customer' ? '/orders' : `/${scope}/orders`;
 
   useEffect(() => {
     const controller = new AbortController();
 
-    setOrders(undefined);
     setError('');
 
     const query = scope === 'customer'
@@ -84,6 +93,10 @@ export function Orders({ scope }: { scope: 'customer' | 'worker' | 'admin' }) {
 
   useEffect(() => {
     setDetail(undefined);
+    setDetailError('');
+  }, [selected]);
+
+  useEffect(() => {
     setDetailError('');
 
     if (!selected) return;

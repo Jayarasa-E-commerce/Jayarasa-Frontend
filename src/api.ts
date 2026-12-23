@@ -49,10 +49,21 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   if (body !== undefined && !form) headers.set('Content-Type', 'application/json');
   if (accountID) headers.set('X-Account-ID', accountID);
   if (key) headers.set('Idempotency-Key', key);
-  const response = await fetch(`/api${path}`, { method, headers, signal, credentials: 'same-origin', body: form ?? (body === undefined ? undefined : JSON.stringify(body)) });
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, { method, headers, signal, credentials: 'same-origin', body: form ?? (body === undefined ? undefined : JSON.stringify(body)) });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    if (!navigator.onLine) throw new ApiError('You appear to be offline. Please check your internet connection.', 0);
+    if (error instanceof TypeError) throw new ApiError('Unable to connect to the store. Please try again.', 0);
+    throw error;
+  }
   if (response.status === 204) return { data: undefined as T };
   const result = response.headers.get('content-type')?.includes('application/json') ? await response.json() as Envelope<T> : null;
-  if (!response.ok || !result) throw new ApiError(result?.error || (response.status >= 500 ? 'The store is temporarily unavailable.' : 'The request could not be completed.'), response.status);
+  if (!response.ok || !result) {
+    const fallback = response.status === 401 ? 'Your session has expired. Please sign in again.' : response.status === 403 ? 'You do not have permission to perform this action.' : response.status === 404 ? 'The requested information could not be found.' : response.status >= 500 ? 'The store is temporarily unavailable.' : 'The request could not be completed.';
+    throw new ApiError(result?.error || fallback, response.status);
+  }
   return result;
 }
 

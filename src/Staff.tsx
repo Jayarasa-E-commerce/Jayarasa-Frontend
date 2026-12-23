@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { date, managedProductPhotoURL, message, money, retryKey } from './api';
 import type { Variant } from './api';
 import { Orders } from './Orders';
+import { AdminDashboard } from './AdminDashboard';
 import { useStore } from './session';
 
 type Field = { name: string; label: string; type?: 'number' | 'email' | 'textarea'; optional?: boolean; source?: string; immutable?: boolean };
@@ -17,7 +18,7 @@ const catalog = {
 } satisfies Record<string, { title: string; fields: Field[] }>;
 
 type Resource = keyof typeof catalog;
-type StaffTab = Resource | 'orders' | 'inventory';
+type StaffTab = Resource | 'orders' | 'inventory' | 'dashboard';
 type CatalogEditor = { canLeave: () => boolean };
 type AdminRecord = Record<string, unknown> & { id: string; name?: string; is_active?: boolean };
 const resourceNames = Object.keys(catalog) as Resource[];
@@ -25,7 +26,7 @@ const rowsPerPage = 25;
 
 export function Staff() {
   const { profile, loading, accountError } = useStore();
-  const [tab, setTab] = useState<StaffTab>('orders');
+  const [tab, setTab] = useState<StaffTab>('dashboard');
   const editor = useRef<CatalogEditor>(null);
   const admin = profile?.role === 'ADMIN';
   const activeTab = admin ? tab : 'orders';
@@ -34,14 +35,15 @@ export function Staff() {
     if (next !== tab && (editor.current?.canLeave() ?? true)) setTab(next);
   }
 
-  return <section className="container interior"><div className="page-title"><p className="eyebrow"><span /> STORE OPERATIONS</p><h1>Staff dashboard</h1><p>{admin ? 'Manage orders, your catalog, and inventory.' : 'Review incoming orders and update fulfillment.'}</p></div>
+  return <section className="container interior"><div className="page-title"><p className="eyebrow"><span /> STORE OPERATIONS</p><h1>{admin ? 'Admin dashboard' : 'Staff dashboard'}</h1><p>{admin ? 'Manage orders, your catalog, and inventory.' : 'Review incoming orders and update fulfillment.'}</p></div>
     {loading ? <p role="status">Loading your account…</p> : !profile || profile.role === 'CUSTOMER' ? <div className="notice">{accountError || 'A staff account is required.'} <Link to="/account">Go to account</Link></div> : <>
       {admin && <nav className="category-list staff-tabs" aria-label="Staff tools">
+        <button type="button" aria-pressed={tab === 'dashboard'} className={tab === 'dashboard' ? 'chip selected' : 'chip'} onClick={() => selectTab('dashboard')}>Dashboard</button>
         <button type="button" aria-pressed={tab === 'orders'} className={tab === 'orders' ? 'chip selected' : 'chip'} onClick={() => selectTab('orders')}>Orders</button>
         {resourceNames.map((resource) => <button type="button" key={resource} aria-pressed={tab === resource} className={tab === resource ? 'chip selected' : 'chip'} onClick={() => selectTab(resource)}>{catalog[resource].title}</button>)}
         <button type="button" aria-pressed={tab === 'inventory'} className={tab === 'inventory' ? 'chip selected' : 'chip'} onClick={() => selectTab('inventory')}>Inventory</button>
       </nav>}
-      {activeTab === 'orders' ? <Orders key={profile.id} scope={admin ? 'admin' : 'worker'} /> : activeTab === 'inventory' ? <Inventory key={profile.id} /> : <CatalogManager key={`${profile.id}:${activeTab}`} resource={activeTab} editorRef={editor} />}
+      {activeTab === 'dashboard' ? <AdminDashboard onNavigate={selectTab} /> : activeTab === 'orders' ? <Orders key={profile.id} scope={admin ? 'admin' : 'worker'} /> : activeTab === 'inventory' ? <Inventory key={profile.id} /> : <CatalogManager key={`${profile.id}:${activeTab}`} resource={activeTab} editorRef={editor} />}
     </>}
   </section>;
 }
@@ -236,3 +238,4 @@ function AdminPager({ page, setPage, full }: { page: number; setPage: (value: nu
   if (page === 1 && !full) return null;
   return <div className="pagination"><button type="button" className="icon-button" aria-label="Previous page" disabled={page < 2} onClick={() => setPage(page - 1)}><ChevronLeft size={19} /></button><span>Page {page}</span><button type="button" className="icon-button" aria-label="Next page" disabled={!full} onClick={() => setPage(page + 1)}><ChevronRight size={19} /></button></div>;
 }
+
